@@ -38,7 +38,7 @@ Hosted statically on GitHub Pages at [**joemathed.github.io/us-district-rurality
 
   * **District Finance & Local Economy**: Per-pupil total revenue, local revenue share, current operating expenditure, **CWIFT-adjusted expenditure**, **Comparable Wage Index for Teachers (CWIFT)**, SAIPE child poverty, block-apportioned median household income, ACS poverty rate, workplace agriculture/forestry and manufacturing job shares (LEHD LODES8), and district commute self-containment.
 
-  * **Two-Tier Grade 3, 5 & 8 Math Proficiency**: Stacked proficiency distributions combining national EDFacts baselines with 4-level state report card overrides (e.g., Idaho ISAT).
+  * **Three-Tier Grade 3, 5 & 8 Math Proficiency**: Multi-level state assessment proficiency distributions sourced from the [**Education Data Center (Zelma) State Assessment Data Repository**](https://www.eddatacenter.org/data) across all 50 states and DC, backed by national EDFacts fallbacks and local state DOE report card overrides.
 
 * **Linked Visualizations & Deep Linking**: Interactive **Rurality** $\times$ **Math** SVG scatterplot modal, context-aware **300 DPI state map** viewer, built-in **Metrics & Methodology Guide**, and shareable URL query parameters (`?state=ID&district=1600002`).
 
@@ -50,7 +50,7 @@ Hosted statically on GitHub Pages at [**joemathed.github.io/us-district-rurality
 | **Spatial Remoteness** | TIGER/Line Census Urban Areas (`tigris::urban_areas()`), USDA ERS 2020 Tract RUCA Codes | `pct_youth_outside_ua`, `pct_youth_ruca_rural` (7–10), `pct_youth_ruca_nonmetro` (4–10), `dist_any_ua_mi`, `dist_50k_ua_mi` |
 | **School District Finance** | NCES CCD F-33 Survey, SAIPE Child Poverty & NCES CWIFT (`edfinr`) | `rev_total_pp`, `pct_rev_local`, `pct_rev_state`, `pct_rev_fed`, `exp_cur_pp`, `exp_cur_cwift_pp`, `cwift_est`, `saipe_stpov_pct` |
 | **Local Economic & Commute Mix** | Census ACS 5-Year (`B19013`, `B17001`, `B23025`, `C24030`) & LEHD LODES8 Block WAC/OD (`lehdr`) | `est_med_hh_inc`, `acs_poverty_pct`, `acs_unemp_pct`, `res_pct_ag_mining`, `work_pct_ag_for`, `work_pct_mfg`, `commute_self_contain_pct` |
-| **Math Achievement** | National EDFacts (`educationdata`) & State DOE Report Cards (`data_raw/state_assessments/`) | Grade 3, 5, and 8 proficiency distributions (`math_assessments.json`) with privacy suppression notes |
+| **Math Achievement** | [**Education Data Center (Zelma) State Assessment Data Repository**](https://www.eddatacenter.org/data) (`v3.1`), National EDFacts (`educationdata`), & State DOE Report Cards (`data_raw/state_assessments/`) | Grade 3, 5, and 8 multi-level proficiency distributions (`math_assessments.json`) with privacy suppression notes |
 
 ## Methodology & Validation Benchmarks
 
@@ -85,33 +85,34 @@ To respect HPC home directory quotas, tracked source code and lightweight web as
 ```text
 us-district-rurality/
 ├── src/
-│   ├── 01_fetch_rurality_data.R          # Stage 1: Year probing, ACS, TIGER, CCD, Blocks, Urban Areas, RUCA, edfinr & LODES8
-│   ├── 02a_compute_spatial_metrics.R     # Stage 2A: Parallel block-dasymetric joins & Ext #1–#3 metric computation
-│   ├── 02b_render_state_maps.R           # Stage 2B: Parallel 300 DPI UTM-projected state choropleth PNG rendering
-│   ├── 03_export_web.R                   # Stage 3A: EPSG:5070 simplification, percentile ranks & GeoJSON/metadata export
-│   ├── 04_fetch_and_clean_assessments.R  # Stage 3B: Two-tier EDFacts + state report card math proficiency JSON export
-│   ├── benchmark_idaho_rurality.R        # Validation benchmark: Area-weighted vs. block-dasymetric enrollment accuracy
-│   ├── benchmark_idaho_ext3.R            # Validation benchmark: Urban Areas, 2020 RUCA & urban core distances
-│   ├── benchmark_idaho_ext1_ext2.R       # Validation benchmark: edfinr F-33/CWIFT, ACS C24030 & LEHD LODES8
+│   ├── 01_fetch_rurality_data.R            # Stage 1: Year probing, ACS, TIGER, CCD, Blocks, Urban Areas, RUCA, edfinr & LODES8
+│   ├── 02a_compute_spatial_metrics.R       # Stage 2A: Parallel block-dasymetric joins & Ext #1–#3 metric computation
+│   ├── 02b_render_state_maps.R             # Stage 2B: Parallel 300 DPI UTM-projected state choropleth PNG rendering
+│   ├── 03_export_web.R                     # Stage 3A: EPSG:5070 simplification, percentile ranks & GeoJSON/metadata export
+│   ├── 04a_fetch_edc_zelma_assessments.R   # Stage 3B-1: National 50-state + DC assessment fetch from EDC (Zelma) v3.1 API
+│   ├── 04_fetch_and_clean_assessments.R    # Stage 3B-2: Three-tier EDC (Zelma) + EDFacts + state report card JSON export
+│   ├── benchmark_idaho_rurality.R          # Validation benchmark: Area-weighted vs. block-dasymetric enrollment accuracy
+│   ├── benchmark_idaho_ext3.R              # Validation benchmark: Urban Areas, 2020 RUCA & urban core distances
+│   ├── benchmark_idaho_ext1_ext2.R         # Validation benchmark: edfinr F-33/CWIFT, ACS C24030 & LEHD LODES8
 │   ├── parsers/
-│   │   └── parse_idaho_isat.R            # Tier 2 state report card parser for 4-level Idaho ISAT math data
+│   │   └── parse_idaho_isat.R              # Optional Tier 3 state report card parser for custom Idaho ISAT labels
 │   └── utils/
-│       └── district_name_helpers.R       # Shared LEA name cleaning & abbreviation helpers
+│       └── district_name_helpers.R         # Shared LEA name cleaning & abbreviation helpers
 ├── slurm/
-│   ├── 01_fetch.sbatch                   # Slurm job script for Stage 1 data fetch & caching
-│   ├── 02a_spatial.sbatch                # Slurm job script for Stage 2A spatial computation
-│   ├── 02b_maps.sbatch                   # Slurm job script for Stage 2B 300 DPI map rendering
-│   └── 03_web_data.sbatch                # Slurm job script for Stage 3 web GeoJSON & assessment JSON export
+│   ├── 01_fetch.sbatch                     # Slurm job script for Stage 1 data fetch & caching
+│   ├── 02a_spatial.sbatch                  # Slurm job script for Stage 2A spatial computation
+│   ├── 02b_maps.sbatch                     # Slurm job script for Stage 2B 300 DPI map rendering
+│   └── 03_web_data.sbatch                  # Slurm job script for Stage 3 web GeoJSON & assessment JSON export
 ├── data_raw/
-│   ├── RUCA-codes-2020-tract.csv         # Tracked USDA ERS 2020 Census Tract RUCA classification table
-│   └── state_assessments/                # Tracked standardized Tier 2 state assessment CSV overrides
-└── docs/                                 # GitHub Pages static web root
-    ├── index.html                        # Zero-backend Leaflet + SVG interactive explorer
+│   ├── RUCA-codes-2020-tract.csv           # Tracked USDA ERS 2020 Census Tract RUCA classification table
+│   └── state_assessments/                  # Optional Tier 3 local state assessment CSV overrides
+└── docs/                                   # GitHub Pages static web root
+    ├── index.html                          # Zero-backend Leaflet + SVG interactive explorer
     ├── data/
-    │   ├── districts_poc.geojson         # Simplified national school district boundaries & all indicators
-    │   ├── rurality_meta.json            # Pipeline vintage & methodology metadata
-    │   └── math_assessments.json         # Keyed Grade 3, 5 & 8 math proficiency distributions
-    └── maps/labeled/                     # 51 compressed 300 DPI labeled state choropleth PNGs (<st>.png)
+    │   ├── districts_poc.geojson           # Simplified national school district boundaries & all indicators
+    │   ├── rurality_meta.json              # Pipeline vintage & methodology metadata
+    │   └── math_assessments.json           # Keyed Grade 3, 5 & 8 math proficiency distributions
+    └── maps/labeled/                       # 51 compressed 300 DPI labeled state choropleth PNGs (<st>.png)
 ```
 
 ## Borah HPC & Slurm Execution
@@ -168,4 +169,4 @@ If you use the datasets, spatial pipeline, or web explorer in research or policy
 
 **Joe Champion** · Boise State University
 
-Data sources include the **US Census Bureau** (ACS 5-Year, 2020 Decennial Census, TIGER/Line, SAIPE), **National Center for Education Statistics (NCES)** (Common Core of Data, F-33 School District Finance, CWIFT), **USDA Economic Research Service** (2020 RUCA Codes), **US Department of Education** (EDFacts), and **Idaho State Department of Education**. Special thanks to the [`edfinr`](https://cran.r-project.org/package=edfinr), [`lehdr`](https://github.com/jamgreen/lehdr), [`tidycensus`](https://walker-data.com/tidycensus/), and [`educationdata`](https://github.com/UrbanInstitute/education-data-package-r) open-source R communities.
+Data sources include the [**Education Data Center (Zelma) State Assessment Data Repository**](https://www.eddatacenter.org/data) (harmonized state assessment results across all 50 states + DC), **US Census Bureau** (ACS 5-Year, 2020 Decennial Census, TIGER/Line, SAIPE), **National Center for Education Statistics (NCES)** (Common Core of Data, F-33 School District Finance, CWIFT), **USDA Economic Research Service** (2020 RUCA Codes), **US Department of Education** (EDFacts), and **Idaho State Department of Education**. Special thanks to the [`edfinr`](https://cran.r-project.org/package=edfinr), [`lehdr`](https://github.com/jamgreen/lehdr), [`tidycensus`](https://walker-data.com/tidycensus/), and [`educationdata`](https://github.com/UrbanInstitute/education-data-package-r) open-source R communities.

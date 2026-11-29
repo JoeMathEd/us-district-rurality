@@ -235,8 +235,10 @@
     .grade-lbl { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; margin-bottom: 3px; }
     .assess-bar { height: 14px; border-radius: 4px; overflow: hidden; display: flex; background: #e2e8f0; }
     .suppressed-note { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 4px 7px; border-radius: 4px; font-style: italic; }
-    .assess-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10.5px; color: var(--text-muted); margin-top: 6px; }
+    .assess-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10.5px; color: var(--text-muted); margin-top: 6px; align-items: center; }
     .assess-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .assess-legend a { color: #15803d; font-weight: 600; text-decoration: none; }
+    .assess-legend a:hover { text-decoration: underline; }
     .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 
     .info-btn {
@@ -261,6 +263,8 @@
     .guide-panel p { margin-bottom: 8px; color: #334155; }
     .guide-panel ul { margin: 4px 0 10px 18px; color: #334155; }
     .guide-panel li { margin-bottom: 4px; }
+    .guide-panel a { color: #15803d; font-weight: 600; text-decoration: none; }
+    .guide-panel a:hover { text-decoration: underline; }
     .guide-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
 
     /* Modal (300 DPI State Map & Scatterplot) */
@@ -527,7 +531,10 @@
     <div class="modal-body" id="modalBody"></div>
     <div class="modal-foot" style="padding:8px 14px; border-top:1px solid var(--border); background:#f8fafc; font-size:11.5px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
       <span>
-        <a href="https://github.com/JoeMathEd/us-district-rurality" target="_blank" rel="noopener noreferrer" style="color:#15803d; font-weight:600; text-decoration:none;">Learn More at the Github Repo</a>
+        Data: US Census, NCES, USDA ERS &amp; <a href="https://www.eddatacenter.org/data" target="_blank" rel="noopener noreferrer" style="color:#15803d; font-weight:600; text-decoration:none;">Education Data Center (Zelma)</a>
+      </span>
+      <span>
+        <a href="https://github.com/JoeMathEd/us-district-rurality" target="_blank" rel="noopener noreferrer" style="color:#15803d; font-weight:600; text-decoration:none;">Learn More at the GitHub Repo ↗</a>
       </span>
     </div>
   </div>
@@ -591,7 +598,7 @@
   fitConus(false);
   
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-    attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ | NCES CCD, USDA ERS &amp; US Census",
+    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ | NCES CCD, USDA ERS, US Census &amp; <a href="https://www.eddatacenter.org/data" target="_blank" rel="noopener noreferrer">Education Data Center (Zelma)</a>',
     maxZoom: 14
   }).addTo(map);
   
@@ -671,9 +678,11 @@
       };
     }
 
-    const profPlus = pcts.length === 4
-      ? (pcts[2] + pcts[3])
-      : (pcts.length >= 2 ? pcts[pcts.length - 1] : pcts[0]);
+    const profPlus = pcts.length === 5
+      ? (pcts[3] + pcts[4])
+      : (pcts.length === 4
+        ? (pcts[2] + pcts[3])
+        : (pcts.length >= 2 ? pcts[pcts.length - 1] : pcts[0]));
 
     return {
       mode: "bars",
@@ -916,9 +925,12 @@
     if (!hasAnyBar) {
       legend.innerHTML = "";
     } else {
+      const repoCredit = testLabel === "EDFacts Math"
+        ? "EDFacts"
+        : `<a href="https://www.eddatacenter.org/data" target="_blank" rel="noopener noreferrer" title="Education Data Center (Zelma) State Assessment Data Repository">EDC (Zelma)</a>`;
       legend.innerHTML = levels.map((lbl, idx) =>
         `<span><i class="dot" style="background:${palette[idx] || "#64748b"};"></i>${lbl}</span>`
-      ).join("") + `<span style="margin-left:auto; font-style:italic;">Source: ${testLabel}${yrLabel}</span>`;
+      ).join("") + `<span style="margin-left:auto; font-style:italic;">Via ${repoCredit}</span>`;
     }
   }
 
@@ -1185,10 +1197,12 @@
         </ul>`;
     } else {
       bodyHtml = `
-        <h3>Two-Tier Grade 3, 5 &amp; 8 Math Proficiency</h3>
+        <h3>Grade 3, 5 &amp; 8 Math Proficiency</h3>
+        <p>Primary state assessment distributions are sourced from the <a href="https://www.eddatacenter.org/data" target="_blank" rel="noopener noreferrer">Education Data Center (Zelma) State Assessment Data Repository</a> (v3.1, Spring 2025), which harmonizes official state education agency assessment files across all 50 states and DC and links them directly to NCES district <span class="guide-code">GEOID</span>s.</p>
         <ul>
-          <li><strong>Tier 1 (National EDFacts Baseline):</strong> District-level math proficiency for Grades 3, 5, and 8 from EDFacts (<span class="guide-code">Not Proficient</span> vs. <span class="guide-code">Proficient or Above</span>). Interval-reported cells use midpoints and are noted when applicable.</li>
-          <li><strong>Tier 2 (State Report Card Overrides):</strong> Where standardized state assessment CSVs are provided (such as Idaho ISAT), full 4-level proficiency distributions replace Tier 1 baselines.</li>
+          <li><strong>Tier 1 (Education Data Center / Zelma Repository):</strong> Provides full 4-level (<span class="guide-code">Levels 3–4</span> proficient) and 5-level (<span class="guide-code">Levels 4–5</span> proficient) state assessment performance distributions for Grades 3, 5, and 8, plus overall proficiency rates when level breakdowns are partially masked.</li>
+          <li><strong>Tier 2 (National EDFacts Fallback):</strong> Supplements any district-grade cohorts absent from the primary repository using federal EDFacts data (<span class="guide-code">Not Proficient</span> vs. <span class="guide-code">Proficient or Above</span>).</li>
+          <li><strong>Tier 3 (Local State DOE Overrides):</strong> Allows direct state report card CSV overrides in <span class="guide-code">data_raw/state_assessments/</span> with custom state proficiency labels.</li>
           <li><strong>Privacy Suppression:</strong> Small cohorts masked for student privacy display a suppression note rather than estimated rates.</li>
         </ul>`;
     }
@@ -1240,7 +1254,7 @@
 
     document.getElementById("modalBody").innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:12px; color:#475569;">
-        <span>Showing <strong>${sampled.length}</strong> districts with Grade ${gNum} math data. Click any dot to zoom to district.</span>
+        <span>Showing <strong>${sampled.length}</strong> districts with Grade ${gNum} math data (via <a href="https://www.eddatacenter.org/data" target="_blank" rel="noopener noreferrer" style="color:#15803d; font-weight:600; text-decoration:none;">EDC / Zelma</a> &amp; EDFacts). Click any dot to zoom.</span>
         <div>
           <label for="scatterGradeSel" style="font-weight:700; color:#0f172a;">Grade: </label>
           <select id="scatterGradeSel" onchange="changeScatterGrade(this.value)" style="background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1;">
