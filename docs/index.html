@@ -302,7 +302,8 @@
     <button id="btnMetricsGuide" class="info-btn" title="Definitions & methodology for all rurality, finance, economy & math metrics">Metrics Guide</button>
     <button id="btnShareLink" title="Copy direct link to current state/district view">Copy Link</button>
     <button id="btnScatter" title="Plot Rurality Metric vs Math Proficiency">Rurality × Math Plot</button>
-    <button id="btnStatePng" title="View 300 DPI State Map">300 DPI state map</button>
+    <button id="btnStatePng" title="View 300 DPI State Map">High Res State Map</button>
+    <button id="btnDownloadCsv" title="Download district rurality, finance, economy & math data as CSV">Download Data</button>
     <a
   class="github-link"
   href="https://github.com/JoeMathEd/us-district-rurality"
@@ -1482,6 +1483,104 @@
   document.getElementById("btnCloseModal").addEventListener("click", () => {
     document.getElementById("modalBackdrop").classList.add("hidden");
   });
+  
+  //CSV data download
+  function csvEscape(val) {
+  if (val === null || val === undefined || (typeof val === "number" && Number.isNaN(val))) {
+    return "";
+  }
+  const s = String(val);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function downloadDistrictCsv(onlyFiltered = false) {
+  if (!state.geojson) return;
+
+  const features = onlyFiltered
+    ? state.geojson.features.filter(f => passesFilter(f.properties))
+    : state.geojson.features;
+
+  if (features.length === 0) {
+    alert("No districts match the current filter.");
+    return;
+  }
+
+  const baseCols = [
+    "GEOID", "state_abbr", "state_name", "lea_name", "short_name",
+    "urban_centric_locale", "urban_centric_locale_type",
+    "enrollment", "number_of_schools",
+    "pct_pop_rural", "pct_youth_outside_ua",
+    "pct_youth_ruca_rural", "pct_youth_ruca_nonmetro",
+    "dist_any_ua_mi", "dist_50k_ua_mi",
+    "est_total_pop_5_17", "est_rural_pop_5_17", "est_total_pop",
+    "weighted_mean_density", "area_mi2",
+    "rev_total_pp", "pct_rev_local", "exp_cur_pp", "exp_cur_cwift_pp",
+    "cwift_est", "saipe_stpov_pct",
+    "est_med_hh_inc", "acs_poverty_pct",
+    "res_pct_ag_mining", "res_pct_mfg",
+    "work_pct_ag_for", "work_pct_mfg", "commute_self_contain_pct",
+    "state_rural_pctl", "nat_rural_pctl",
+    "locale_mismatch", "mismatch_reason"
+  ];
+
+  const mathCols = [
+    "math_year", "math_test_name",
+    "math_g3_n", "math_g3_prof_pct", "math_g3_lvl1_pct", "math_g3_lvl2_pct", "math_g3_lvl3_pct", "math_g3_lvl4_pct", "math_g3_lvl5_pct",
+    "math_g5_n", "math_g5_prof_pct", "math_g5_lvl1_pct", "math_g5_lvl2_pct", "math_g5_lvl3_pct", "math_g5_lvl4_pct", "math_g5_lvl5_pct",
+    "math_g8_n", "math_g8_prof_pct", "math_g8_lvl1_pct", "math_g8_lvl2_pct", "math_g8_lvl3_pct", "math_g8_lvl4_pct", "math_g8_lvl5_pct"
+  ];
+
+  const header = [...baseCols, ...mathCols].join(",");
+  const rows = [header];
+
+  for (const f of features) {
+    const p = f.properties;
+    const rec = getAssessmentRecord(p.GEOID);
+
+    const rowVals = baseCols.map(col => csvEscape(p[col]));
+    rowVals.push(csvEscape(rec ? rec.year : ""));
+    rowVals.push(csvEscape(rec ? rec.test_name : ""));
+
+    for (const g of ["3", "5", "8"]) {
+      const parsed = extractGradeMath(rec, g);
+      if (!parsed || parsed.mode !== "bars") {
+        rowVals.push(csvEscape(parsed ? parsed.n : ""), "", "", "", "", "", "");
+      } else {
+        const pcts = parsed.pcts;
+        const isMulti = pcts.length >= 4;
+        rowVals.push(
+          csvEscape(parsed.n),
+          csvEscape(parsed.profPlus.toFixed(1)),
+          csvEscape(isMulti ? pcts[0].toFixed(1) : ""),
+          csvEscape(isMulti ? pcts[1].toFixed(1) : ""),
+          csvEscape(isMulti ? pcts[2].toFixed(1) : ""),
+          csvEscape(isMulti ? pcts[3].toFixed(1) : ""),
+          csvEscape(pcts.length === 5 ? pcts[4].toFixed(1) : "")
+        );
+      }
+    }
+
+    rows.push(rowVals.join(","));
+  }
+
+  const blob = new Blob([rows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const scopeTag = onlyFiltered && state.selectedState !== "ALL"
+    ? state.selectedState.toLowerCase()
+    : (onlyFiltered ? "filtered" : "us_all");
+  a.href = url;
+  a.download = `district_rurality_math_${scopeTag}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("btnDownloadCsv").addEventListener("click", () => {
+  const isFiltered = state.selectedState !== "ALL" || state.minRural > 0;
+  downloadDistrictCsv(isFiltered);
+});
 
   init();
 </script>
